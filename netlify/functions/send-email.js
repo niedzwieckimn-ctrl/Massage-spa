@@ -1,7 +1,65 @@
-// netlify/functions/send-email.jsexport default async function handler(event) {  try {    if (event.httpMethod !== 'POST') {      return new Response(        JSON.stringify({ error: 'Method Not Allowed' }),        { status: 405, headers: { 'Content-Type': 'application/json' } }      );    }
-    const { to, subject, html } = JSON.parse(event.body || '{}');    if (!to || !subject || !html) {      return new Response(        JSON.stringify({ error: 'Missing required fields: to, subject, html' }),        { status: 400, headers: { 'Content-Type': 'application/json' } }      );    }
-    const apikey = process.env.RESEND_API_KEY;    const from = process.env.FROM_EMAIL || 'onboarding@resend.dev';    if (!apikey) {      return new Response(        JSON.stringify({ error: 'Missing RESEND_API_KEY env var' }),        { status: 500, headers: { 'Content-Type': 'application/json' } }      );    }
-    const resp = await fetch('https://api.resend.com/emails', {      method: 'POST',      headers: {        Authorization: `Bearer ${apikey}`,        'Content-Type': 'application/json',      },      body: JSON.stringify({ from, to, subject, html }),    });
-    const data = await resp.json();    console.log('Resend response:', data);
-    return new Response(      JSON.stringify({ ok: true, id: data.id || null }),      { status: 200, headers: { 'Content-Type': 'application/json' } }    );
-  } catch (e) {    console.error('Send email error:', e);    return new Response(      JSON.stringify({ error: 'Server error', details: e.message }),      { status: 500, headers: { 'Content-Type': 'application/json' } }    );  }}
+// netlify/functions/send-email.js
+export async function handler(event) {
+  if (event.httpMethod !== 'POST') {
+    return {
+      statusCode: 405,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ error: "Method not allowed" }),
+    };
+  }
+
+  try {
+    const { to, subject, html } = JSON.parse(event.body || "{}");
+
+    if (!to || !subject || !html) {
+      return {
+        statusCode: 400,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ error: "Missing required fields: to, subject, html" }),
+      };
+    }
+
+    const apiKey = process.env.RESEND_API_KEY;
+    const from = process.env.FROM_EMAIL || "onboarding@resend.dev";
+
+    if (!apiKey) {
+      return {
+        statusCode: 500,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ error: "Missing RESEND_API_KEY" }),
+      };
+    }
+
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ from, to, subject, html }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      return {
+        statusCode: response.status,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ error: data }),
+      };
+    }
+
+    return {
+      statusCode: 200,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ok: true, id: data.id || null }),
+    };
+
+  } catch (err) {
+    return {
+      statusCode: 500,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ error: err.message }),
+    };
+  }
+}

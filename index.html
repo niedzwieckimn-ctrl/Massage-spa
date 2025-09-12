@@ -287,5 +287,20 @@
     } catch(_) {}
   }, false);
 })();
+</script><button onclick="testMail()">Wyślij test</button>
+<script>
+async function testMail(){
+  const res = await fetch('/.netlify/functions/send-email', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      to: "niedzwiecki.mn@gmail.com",
+      subject: "Test z Massage & SPA",
+      html: "<p>Działa 🎉</p>"
+    })
+  });
+  const data = await res.json();
+  alert(JSON.stringify(data));
+}
 </script></body>
 </html>

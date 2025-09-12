@@ -10,7 +10,6 @@ export async function handler(event) {
 
   try {
     const { to, subject, html } = JSON.parse(event.body || "{}");
-
     if (!to || !subject || !html) {
       return {
         statusCode: 400,
@@ -21,7 +20,6 @@ export async function handler(event) {
 
     const apiKey = process.env.RESEND_API_KEY;
     const from = process.env.FROM_EMAIL || "onboarding@resend.dev";
-
     if (!apiKey) {
       return {
         statusCode: 500,
@@ -30,7 +28,7 @@ export async function handler(event) {
       };
     }
 
-    const response = await fetch("https://api.resend.com/emails", {
+    const resp = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${apiKey}`,
@@ -39,11 +37,11 @@ export async function handler(event) {
       body: JSON.stringify({ from, to, subject, html }),
     });
 
-    const data = await response.json();
+    const data = await resp.json();
 
-    if (!response.ok) {
+    if (!resp.ok) {
       return {
-        statusCode: response.status,
+        statusCode: resp.status,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ error: data }),
       };
